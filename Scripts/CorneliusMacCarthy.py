@@ -51,32 +51,6 @@ def build_affordability_panel():
     # Monthly income index from 2008 onwards (for buyers chart)
     income_m_idx = income_monthly.loc[income_monthly["Date"] >= "2008-01-01",["Date", "Income_Index_2008"]]
 
-    # Keep only year + value from both income files
-    income1_small = income1[["Year", "VALUE"]]
-    income2_small = income2[["Year", "VALUE"]]
-
-    # Combine and average inside each year
-    income_all = pd.concat([income1_small, income2_small], ignore_index=True)
-    income_all = income_all.groupby("Year", as_index=False)["VALUE"].mean()
-    income_all = income_all.rename(columns={"VALUE": "Annual_Income"})
-    income_all = income_all.sort_values("Year")
-
-    # Convert to monthly income and give each year a date (middle of year)
-    income_all["Monthly_Income"] = income_all["Annual_Income"] / 12
-    income_all["Date"] = pd.to_datetime(income_all["Year"].astype(str) + "-07-01")
-    # Create a full monthly date range and interpolate income figs
-    date_monthly = pd.date_range("2004-01-01", "2025-12-01", freq="MS")
-    income_monthly = (income_all.set_index("Date")[["Monthly_Income"]].reindex(date_monthly).interpolate(method="time").rename_axis("Date").reset_index())
-
-    # Create income index (2008-01-01 = 100) 
-    base_income_2008 = income_monthly.loc[income_monthly["Date"] == pd.Timestamp("2008-01-01"),"Monthly_Income"].iloc[0]
-    income_monthly["Income_Index_2008"] = (income_monthly["Monthly_Income"] / base_income_2008 * 100)
-
-    # Yearly income (for renters chart)
-    income_year = income_all[["Year", "Monthly_Income"]]
-
-    # Monthly income index from 2008 onwards (for buyers chart)
-    income_m_idx = income_monthly.loc[income_monthly["Date"] >= "2008-01-01",["Date", "Income_Index_2008"]]
     # RENTS: ANNUAL AVERAGE RENTS BY REGION
 
     # Use all bedrooms, all property types
@@ -130,7 +104,7 @@ def build_affordability_panel():
     ppi_idx = pd.concat(rebased_parts, ignore_index=True)
 
     FT_COLORS = {"dublin": "#e75446","non": "#1a3b5d","all": "#a39e9e","income": "#000000"}
-    layout_ft = dict(plot_bgcolor="#FFF1E5",paper_bgcolor="#FFF1E5",font=dict(family="Georgia, 'Times New Roman', serif",size=14,color="#3C3C3C"),hovermode="x unified",xaxis=dict(showgrid=True,gridcolor="#dddddd",zeroline=False),yaxis=dict(showgrid=True,gridcolor="#dddddd",zeroline=False),legend=dict(orientation="h",y=-0.25,x=0.5,xanchor="center",bgcolor="rgba(255,255,255,0.85)"),margin=dict(l=60,r=50,t=80,b=70))
+    layout_ft = dict(plot_bgcolor="#FFF1E5",paper_bgcolor="#FFF1E5",font=dict(family="Georgia, 'Times New Roman', serif",size=14,color="#3C3C3C"),hovermode="x unified",xaxis=dict(showgrid=True,gridcolor="#dddddd",zeroline=False),yaxis=dict(showgrid=True,gridcolor="#dddddd",zeroline=False),legend=dict(orientation="h",y=-0.25,x=0.5,xanchor="center",bgcolor="rgba(255,241,229,0.85)"),margin=dict(l=60,r=50,t=80,b=70))
 
     fig = go.Figure()
 
@@ -142,7 +116,7 @@ def build_affordability_panel():
     fig.add_trace(go.Scatter(x=renters["Year"],y=renters["Monthly_Income"],name="Median Monthly Income (€)",mode="lines+markers",line=dict(color=FT_COLORS["income"], width=3),visible=True))
 
     # Buyers traces  
-    buyers_series = [("Dublin","Houses",FT_COLORS["dublin"]),("Dublin","Apartments",FT_COLORS["all"]),("All-Ireland","Houses",FT_COLORS["dublin"]),("All-Ireland","Apartments",FT_COLORS["all"]),]
+    buyers_series = [("Dublin","Houses",FT_COLORS["dublin"]),("Dublin","Apartments",FT_COLORS["all"]),("All-Ireland","Houses",FT_COLORS["dublin"]),("All-Ireland","Apartments",FT_COLORS["all"])]
 
     for reg, prop, col in buyers_series:
         d = ppi_idx[(ppi_idx["Region"] == reg) &(ppi_idx["PropertyType"] == prop)]
@@ -173,4 +147,3 @@ def build_affordability_panel():
     fig.add_annotation(text=("Source: CSO & RTB — Median Income (annual to monthly interpolation), ""RTB Average Rents (All bedrooms, All property types), "
                                 "and CSO Residential PPI (rebased to 2008=100)."),showarrow=False, xref="paper", yref="paper", x=0, y=-0.22,font=dict(family="Georgia, 'Times New Roman', serif", size=12, color="#3C3C3C"))
     return fig
-
