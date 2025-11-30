@@ -141,6 +141,7 @@ def build_dereliction_panel():
         ),
         mapbox1=dict(style="open-street-map", center=dict(lat=53.5, lon=-8), zoom=5.25),
         mapbox2=dict(style="open-street-map", center=dict(lat=53.5, lon=-8), zoom=5.25),
+        showlegend=False,  # <<< REMOVE TRACE LEGEND
     )
 
     fig.add_annotation(

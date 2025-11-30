@@ -1,26 +1,31 @@
 # Scripts/OisinPaulDaly.py
-# Panel 1 – 3D median price map with time slider
 
-def run_panel():
-    import pandas as pd
+def run_panel(): #Function added for compatability 
+        
+    '''
+    Panel 1 – Oisín Daly - 24374553 - 3D median price map with time slider
+    Uses Plotly for 3D visualisation with slider to show change in median price by region over time.
+    Data Source: Central Statistics Office (CSO), Table HPM03
+    
+    '''
+    import pandas as pd 
     import numpy as np
     import geopandas as gpd
     import plotly.graph_objects as go
     from shapely.geometry import Polygon, MultiPolygon
     from pathlib import Path
 
-    # --- Paths ---
+    # --- Paths --- for compatability
     BASE_DIR = Path(__file__).resolve().parent.parent
-    DATA_DIR = BASE_DIR / "Data"
+    DATA_DIR = BASE_DIR / "Data" 
 
-    df = pd.read_csv(DATA_DIR / "data.csv")
-    coords = pd.read_csv(DATA_DIR / "coordinates.csv")
-    counties = gpd.read_file(
-        DATA_DIR / "Administrative_Areas___OSi_National_Statutory_Boundaries_-978765968693620525.geojson"
-    )
+    df = pd.read_csv(DATA_DIR / "data.csv") # Main data file
+    coords = pd.read_csv(DATA_DIR / "coordinates.csv") # Region co-ordinates
+    counties = gpd.read_file(DATA_DIR / "Administrative_Areas___OSi_National_Statutory_Boundaries_-978765968693620525.geojson") # Outline GeoJSON File 
+
     counties = counties.to_crs(epsg=2157)
 
-    # --- Filter to median price ---
+    # Filter data for relevant data for visualisation
     df_median = df[
         (df["Statistic Label"] == "Median Price")
         & (df["RPPI Region"] != "All")
@@ -29,23 +34,23 @@ def run_panel():
         & (df["Type of Buyer"] == "All Buyer Types")
     ].copy()
 
-    df_median["Month"] = pd.to_datetime(df_median["Month"], format="%Y %B")
+    df_median["Month"] = pd.to_datetime(df_median["Month"], format="%Y %B") # Change formatting for legibility
 
-    dates = sorted(set(df_median["Month"]))
-    regions = sorted(set(coords["PROPERTY DATA NAME"]))
+    dates = sorted(set(df_median["Month"])) # create a set of unique dates, will be used for slider steps later
+    regions = sorted(set(coords["PROPERTY DATA NAME"])) # create a set of unique regions, will be used for sorting
 
     region_data = {
         region: group.set_index("Month")["VALUE"]
         for region, group in df_median.groupby("RPPI Region")
-    }
+    } # Dictionary of region data for easy indexing of each value
 
     origin_x = coords["CENTROID_X"].mean()
     origin_y = coords["CENTROID_Y"].mean()
-
-    coords["x_scaled"] = (coords["CENTROID_X"] - origin_x) / 1e4
+    # scaling the x and y coordinates for better visualisation
+    coords["x_scaled"] = (coords["CENTROID_X"] - origin_x) / 1e4 
     coords["y_scaled"] = (coords["CENTROID_Y"] - origin_y) / 1e4
 
-    region_xy = {}
+    region_xy = {} # list of coordinates for each region
     for r in regions:
         x = coords.loc[coords["PROPERTY DATA NAME"] == r, "x_scaled"].values[0]
         y = coords.loc[coords["PROPERTY DATA NAME"] == r, "y_scaled"].values[0]
@@ -53,25 +58,26 @@ def run_panel():
 
     heights_by_date = {
         date: [region_data[r].get(date, 0) for r in regions] for date in dates
-    }
+    } # Dictionary of heights for each date
 
     # --- Outline geometry ---
-    ireland = counties.dissolve()
+    ireland = counties.dissolve() # gets rid of inner county boundaries
     geom = ireland.geometry.iloc[0]
     if geom.geom_type == "MultiPolygon":
         geom = max(geom.geoms, key=lambda x: x.area)
 
-    geom_simplified = geom.simplify(tolerance=2000, preserve_topology=True)
+    geom_simplified = geom.simplify(tolerance=2000, preserve_topology=True) # Tolerance added as entire country is large, not fully needed
 
-    x, y = geom_simplified.exterior.xy
+    #Setting values for the outline drawing
+    x, y = geom_simplified.exterior.xy 
     x_scaled = (np.array(x) - origin_x) / 1e4
     y_scaled = (np.array(y) - origin_y) / 1e4
     z = np.zeros(len(x))
 
     w = 0.8
     d = 0.8
-    all_heights = [region_data[r].get(d, 0) for r in regions for d in dates]
-    h_min = min(all_heights)
+    all_heights = [region_data[r].get(d, 0) for r in regions for d in dates] # Flattened list of all heights for color scaling
+    h_min = min(all_heights) 
     h_max = max(all_heights)
 
     fig_go = go.Figure()
@@ -85,20 +91,24 @@ def run_panel():
             line=dict(color="black", width=3),
             hoverinfo="skip",
         )
-    )
+    ) # Country outline trace
 
-    # --- Initial bars (first date) ---
-    period = dates[0]
+    # Drawing Bars
+
+    period = dates[0] # Initial period for the first frame - Jan 2010
     mesh_indices = []
 
     for region_name in regions:
-        cx, cy = region_xy[region_name]
-        height = region_data[region_name].get(period, 0)
+        cx, cy = region_xy[region_name] # coordinates for region center
+        height = region_data[region_name].get(period, 0) # Indexing Height
 
-        left = cx - w / 2
+        left = cx - w / 2 
         right = cx + w / 2
         front = cy - d / 2
         back = cy + d / 2
+
+        #Creating vertices for the bar
+        #v0->v3: bottom face, v4->v7: top face
 
         v0 = (left, front, 0)
         v1 = (right, front, 0)
@@ -116,11 +126,15 @@ def run_panel():
         yv = [v[1] for v in verts]
         zv = [v[2] for v in verts]
 
+        # Vertices taken from Plotly Development Team - see reflection for reference 
+
         i = [7, 0, 0, 0, 4, 4, 6, 6, 4, 0, 3, 2]
         j = [3, 4, 1, 2, 5, 6, 5, 2, 0, 1, 6, 3]
         k = [0, 7, 2, 3, 6, 7, 1, 1, 5, 5, 7, 6]
 
         date_str = period.strftime("%B %Y")
+
+        #Drawing the mesh for each bar
         fig_go.add_trace(
             go.Mesh3d(
                 x=xv,
@@ -148,13 +162,14 @@ def run_panel():
         )
         mesh_indices.append(len(fig_go.data) - 1)
 
-    # --- Animation frames ---
+    # Creating Animation Frames for Slider
     frames = []
+
     for d in dates:
         date_str = d.strftime("%B %Y")
         heights = heights_by_date[d]
 
-        frame_data = [dict(type="scatter3d")]
+        frame_data = [dict(type="scatter3d")] # enabled it like this so that it ignores the first trace - the outline
         for h in heights:
             new_z = [0, 0, 0, 0, h, h, h, h]
             frame_data.append(
@@ -170,6 +185,8 @@ def run_panel():
                 )
             )
 
+        # Adding frame to frames list
+
         frames.append(
             go.Frame(
                 data=frame_data,
@@ -177,25 +194,24 @@ def run_panel():
                 layout=dict(
                     title=dict(
                         text=(
-                            "3D Visualisation of Median Price by Region - "
-                            f"{d.strftime('%B %Y')}<br>"
-                            "<sup>Source: Central Statistics Office (CSO), Table HPM03</sup>"
+                            "3D Visualisation of Median Price by Region"
+                            "<br><sup>Source: Central Statistics Office (CSO), Table HPM03</sup>"
                         )
                     )
                 ),
             )
         )
 
-    fig_go.frames = frames
+    fig_go.frames = frames # setting the frames to plotly global figure
 
-    # --- Slider ---
+    #Slider 
     slider_steps = []
     for d in dates:
         date_str = d.strftime("%B %Y")
         slider_steps.append(
             dict(
-                label=date_str,
-                method="animate",
+                label=date_str, # sets the label for each step as the date string
+                method="animate", # done for smooth animation
                 args=[
                     [str(d)],
                     {
@@ -218,20 +234,20 @@ def run_panel():
             len=0.8,
             pad=dict(t=30, b=10),
         )
-    ]
+    ] # defining slider properties
 
-    # --- Layout tuned for dashboard cell ---
+    #Layout tuned for dashboard cell - FT Styling as well
     fig_go.update_layout(
         autosize=True,
         height=None,
         margin=dict(t=60, b=90, l=0, r=0),
         template="simple_white",
         font=dict(
-    family="Georgia, 'Times New Roman', serif",
-    size=20,
-    color="#3C3C3C"
-),
-        paper_bgcolor="#FFF1E5",
+            family="Georgia, 'Times New Roman', serif",
+            size=20,
+            color="#3C3C3C",
+        ),
+        paper_bgcolor="#FFF1E5", # FT hexcode
         plot_bgcolor="#FFF1E5",
         scene=dict(
             aspectmode="manual",
@@ -244,14 +260,13 @@ def run_panel():
         showlegend=False,
         title=dict(
             text=(
-                "3D Visualisation of Median Price by Region - "
-                f"{period.strftime('%B %Y')}<br>"
-                "<sup>Source: Central Statistics Office (CSO), Table HPM03 -https://data.cso.ie/ </sup>"
+                "3D Visualisation of Median Price by Region"
             ),
             font=dict(
-    family="Georgia, 'Times New Roman', serif",
-    size=14,
-    color="#3C3C3C"),
+                family="Georgia, 'Times New Roman', serif",
+                size=14,
+                color="#3C3C3C",
+            ),
         ),
         sliders=sliders,
     )
