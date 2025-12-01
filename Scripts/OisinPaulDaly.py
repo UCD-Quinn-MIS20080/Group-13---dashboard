@@ -191,14 +191,6 @@ def run_panel(): #Function added for compatability
             go.Frame(
                 data=frame_data,
                 name=str(d),
-                layout=dict(
-                    title=dict(
-                        text=(
-                            "3D Visualisation of Median Price by Region"
-                            "<br><sup>Source: Central Statistics Office (CSO), Table HPM03</sup>"
-                        )
-                    )
-                ),
             )
         )
 
@@ -259,9 +251,10 @@ def run_panel(): #Function added for compatability
         ),
         showlegend=False,
         title=dict(
-            text=(
-                "3D Visualisation of Median Price by Region"
-            ),
+                    text=((
+                            "3D Visualisation of Median Price by Region"
+                            "<br><sup>Source: Central Statistics Office (CSO), Table HPM03</sup>"
+                        )),
             font=dict(
                 family="Georgia, 'Times New Roman', serif",
                 size=14,

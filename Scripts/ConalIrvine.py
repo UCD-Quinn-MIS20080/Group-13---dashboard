@@ -123,12 +123,16 @@ def build_completions_panel():
 
     # --- 6. Buttons + FT-style layout ---
     fig.update_layout(
+        title=dict(
+            text="Composition of New Dwelling Completions in Ireland" 
+            #x=0.5
+        ),
         updatemenus=[
             dict(
                 type="buttons",
                 x=0.5,
                 xanchor="center",
-                y=1.2,
+                y=1.25,
                 yanchor="top",
                 buttons=[
                     dict(

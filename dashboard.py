@@ -9,6 +9,21 @@ from Scripts.CorneliusMacCarthy import build_affordability_panel
 from Scripts.MaximusJohnsonKane import build_dereliction_panel
 from Scripts.ConalIrvine import build_completions_panel
 
+import pandas as pd
+import numpy as np
+import plotly
+import geopandas as gpd
+import shapely
+import dateutil
+
+print("dash:", dash.__version__)
+print("pandas:", pd.__version__)
+print("numpy:", np.__version__)
+print("plotly:", plotly.__version__)
+print("geopandas:", gpd.__version__)
+print("shapely:", shapely.__version__)
+print("python-dateutil:", dateutil.__version__)
+
 app = dash.Dash(__name__)
 
 # Build figures once at start
@@ -88,3 +103,6 @@ app.layout = html.Div(
 
 if __name__ == "__main__":
     app.run(debug=True)
+
+
+
